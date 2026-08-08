@@ -48,6 +48,14 @@ EPISODE_PATTERNS = (
         r"(?ix)(?:^|[ ._])[-–—]+[ ._-]*(?P<episode>\d{1,4})(?:v\d+)?"
         r"(?=$|[ ._()\[\]-])"
     ),
+    # Some subtitle providers append their name directly to the episode
+    # number, for example: "Show - 01SubsPlease.srt".  A leading separator
+    # still makes this an unambiguous episode marker; technical numbers are
+    # filtered below.
+    re.compile(
+        r"(?ix)(?:^|[ ._])[-–—]+[ ._-]*(?P<episode>\d{1,4})(?:v\d+)?"
+        r"(?=[a-z])"
+    ),
     re.compile(r"(?ix)\[(?P<episode>\d{1,4})(?:v\d+)?\]"),
     re.compile(r"(?ix)\((?P<episode>\d{1,4})(?:v\d+)?\)"),
 )
@@ -133,6 +141,8 @@ def extract_episode(filename: str) -> Episode | None:
             episode_number = int(match.group("episode"))
             # Bare [1080] and (2024) blocks are commonly technical metadata,
             # not episode markers. Explicit forms such as S01E1080 still win.
+            # The attached-provider and bracketed forms can otherwise mistake
+            # metadata such as "- 1080p" or "[2024]" for an episode.
             if pattern_number >= 5 and (
                 episode_number in TECHNICAL_NUMBERS or 1900 <= episode_number <= 2099
             ):
